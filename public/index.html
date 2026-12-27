@@ -15,12 +15,13 @@
       </div>
       <div class="user-bar">
         <button id="themeToggleBtn" type="button" class="btn-secondary" title="Toggle Dark Mode">🌙 Dark</button>
-        <select id="translationSelect" title="YouVersion Bible Translation">
-          <option value="NIV">NIV</option>
-          <option value="ESV">ESV</option>
-          <option value="NLT">NLT</option>
-          <option value="KJV">KJV</option>
-          <option value="CSB">CSB</option>
+        <select id="translationSelect" title="Bible Reading Mode / Translation">
+          <option value="NIV">YouVersion: NIV</option>
+          <option value="ESV">YouVersion: ESV</option>
+          <option value="NLT">YouVersion: NLT</option>
+          <option value="KJV">YouVersion: KJV</option>
+          <option value="CSB">YouVersion: CSB</option>
+          <option value="PHYSICAL">📖 Physical Bible</option>
         </select>
         <div id="userChip" class="user-chip hidden">
           <span id="activeUserLabel"></span>
@@ -47,7 +48,7 @@
       <div class="hero-main">
         <div>
           <a id="heroYouVersionLink" href="#" target="_blank" rel="noopener" class="reading-link">
-            <span id="heroReadingTitle"></span> ↗
+            <span id="heroReadingTitle"></span>
           </a>
           <p class="muted small">Click the reading above to open in YouVersion Bible</p>
         </div>

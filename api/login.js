@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const username = rawName.toLowerCase();
   const hasTranslation = req.body && Object.prototype.hasOwnProperty.call(req.body, "translation");
   let translation = String(req.body?.translation || "NIV").toUpperCase();
-  if (!TRANSLATIONS[translation]) translation = "NIV";
+  if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, translation)) translation = "NIV";
 
   try {
     const supabase = getSupabase();

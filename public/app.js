@@ -16,6 +16,10 @@ let removePhotoFlag = false;
 
 const el = (id) => document.getElementById(id);
 
+function isPhysicalBible() {
+  return el("translationSelect").value === "PHYSICAL";
+}
+
 function youversionUrl(item) {
   const tr = el("translationSelect").value || "NIV";
   const [vid, abbr] = TRANSLATIONS[tr] || TRANSLATIONS.NIV;
@@ -69,7 +73,7 @@ function formatShortDate(isoStr) {
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.toLocaleDateString("en-US", {
     timeZone: "UTC",
-    weekday: "short",
+    weekday: "long",
     month: "short",
     day: "numeric",
   });
@@ -81,7 +85,7 @@ function formatFullDate(isoStr) {
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.toLocaleDateString("en-US", {
     timeZone: "UTC",
-    weekday: "short",
+    weekday: "long",
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -105,8 +109,21 @@ function renderHero() {
   badge.className = `badge ${nextDay.testament === "Old" ? "badge-old" : "badge-new"}`;
   badge.textContent = `${nextDay.testament} Testament`;
   el("heroDayLabel").textContent = `Day ${nextDay.day} · ${formatFullDate(nextDay.date)}`;
-  el("heroReadingTitle").textContent = nextDay.reading;
-  el("heroYouVersionLink").href = youversionUrl(nextDay);
+  const heroLink = el("heroYouVersionLink");
+  const heroHint = heroLink.nextElementSibling;
+  if (isPhysicalBible()) {
+    el("heroReadingTitle").textContent = `📖 ${nextDay.reading}`;
+    heroLink.removeAttribute("href");
+    heroLink.style.pointerEvents = "none";
+    heroLink.style.color = "var(--text)";
+    if (heroHint) heroHint.textContent = "Read in your physical Bible, then write your note to complete the day";
+  } else {
+    el("heroReadingTitle").textContent = `${nextDay.reading} ↗`;
+    heroLink.href = youversionUrl(nextDay);
+    heroLink.style.pointerEvents = "";
+    heroLink.style.color = "";
+    if (heroHint) heroHint.textContent = "Click the reading above to open in YouVersion Bible";
+  }
   el("heroOpenModalBtn").onclick = () => openDayModal(nextDay.day);
 }
 
@@ -195,15 +212,22 @@ function renderSchedule() {
       tdTest.appendChild(b);
 
       const tdRead = document.createElement("td");
-      const a = document.createElement("a");
-      a.href = youversionUrl(item);
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = `${item.reading} ↗`;
-      a.style.fontWeight = "600";
-      a.style.color = "var(--primary)";
-      a.style.textDecoration = "none";
-      tdRead.appendChild(a);
+      if (isPhysicalBible()) {
+        const span = document.createElement("span");
+        span.textContent = `📖 ${item.reading}`;
+        span.style.fontWeight = "600";
+        tdRead.appendChild(span);
+      } else {
+        const a = document.createElement("a");
+        a.href = youversionUrl(item);
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = `${item.reading} ↗`;
+        a.style.fontWeight = "600";
+        a.style.color = "var(--primary)";
+        a.style.textDecoration = "none";
+        tdRead.appendChild(a);
+      }
 
       const tdVerses = document.createElement("td");
       tdVerses.textContent = item.verses;
@@ -312,9 +336,15 @@ function openDayModal(dayNum) {
   const badge = el("modalBadge");
   badge.className = `badge ${item.testament === "Old" ? "badge-old" : "badge-new"}`;
   badge.textContent = `${item.testament} Testament`;
-  el("modalDayNum").textContent = `Day ${item.day} · ${item.verses} verses`;
+  el("modalDayNum").textContent = `Day ${item.day} · ${formatFullDate(item.date)} · ${item.verses} verses`;
   el("modalTitle").textContent = item.reading;
-  el("modalYouVersionLink").href = youversionUrl(item);
+  const modalLink = el("modalYouVersionLink");
+  if (isPhysicalBible()) {
+    modalLink.classList.add("hidden");
+  } else {
+    modalLink.classList.remove("hidden");
+    modalLink.href = youversionUrl(item);
+  }
   el("modalGroupDay").textContent = String(dayNum);
 
   const myMap = currentUser ? getUserCompletionsMap(currentUser.username) : new Map();

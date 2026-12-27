@@ -11,9 +11,11 @@ export const TRANSLATIONS = {
   NLT: [116, "NLT"],
   KJV: [1, "KJV"],
   CSB: [1713, "CSB"],
+  PHYSICAL: null,
 };
 
 export function youversionUrl(usfm, chapter, translation = "NIV") {
-  const [vid, abbr] = TRANSLATIONS[(translation || "NIV").toUpperCase()] || TRANSLATIONS.NIV;
+  const entry = TRANSLATIONS[(translation || "NIV").toUpperCase()] || TRANSLATIONS.NIV;
+  const [vid, abbr] = entry;
   return `https://www.bible.com/bible/${vid}/${usfm}.${chapter}.${abbr}`;
 }

@@ -50,6 +50,7 @@ TRANSLATIONS = {
     "NLT": (116, "NLT"),
     "KJV": (1, "KJV"),
     "CSB": (1713, "CSB"),
+    "PHYSICAL": None,
 }
 
 
@@ -122,7 +123,8 @@ def init_db() -> None:
 
 
 def youversion_url(usfm: str, chapter: int, translation: str = "NIV") -> str:
-    vid, abbr = TRANSLATIONS.get(translation.upper(), TRANSLATIONS["NIV"])
+    entry = TRANSLATIONS.get(translation.upper()) or TRANSLATIONS["NIV"]
+    vid, abbr = entry
     return f"https://www.bible.com/bible/{vid}/{usfm}.{chapter}.{abbr}"
 
 
