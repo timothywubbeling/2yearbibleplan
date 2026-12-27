@@ -11,6 +11,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Username must be 1–32 characters." });
   }
 
+  const mode = String(req.body?.mode || "auto").toLowerCase();
   const username = rawName.toLowerCase();
   const hasTranslation = req.body && Object.prototype.hasOwnProperty.call(req.body, "translation");
   let translation = String(req.body?.translation || "NIV").toUpperCase();
@@ -27,6 +28,11 @@ export default async function handler(req, res) {
     if (fetchErr) throw fetchErr;
 
     if (existing) {
+      if (mode === "join") {
+        return res.status(409).json({
+          error: `Username "${rawName}" already exists. Click Sign In instead.`,
+        });
+      }
       if (hasTranslation && existing.translation !== translation) {
         const { data: updated, error: updErr } = await supabase
           .from("users")
@@ -38,6 +44,12 @@ export default async function handler(req, res) {
         return res.status(200).json({ user: updated });
       }
       return res.status(200).json({ user: existing });
+    }
+
+    if (mode === "signin") {
+      return res.status(404).json({
+        error: `User "${rawName}" not found. Click Join to create your account.`,
+      });
     }
 
     const { data: created, error: insErr } = await supabase

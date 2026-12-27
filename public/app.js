@@ -61,10 +61,10 @@ function showAuthNotice(message, isError = false) {
   box.classList.remove("hidden");
 }
 
-async function login(username, translation, notify = false) {
+async function login(username, translation, mode = "auto", notify = false) {
   const data = await api("/api/login", {
     method: "POST",
-    body: JSON.stringify({ username, translation }),
+    body: JSON.stringify({ username, translation, mode }),
   });
   currentUser = data.user;
   localStorage.setItem("bible_plan_username", currentUser.username);
@@ -73,7 +73,8 @@ async function login(username, translation, notify = false) {
   el("userChip").classList.remove("hidden");
   el("activeUserLabel").textContent = `Signed in as ${currentUser.display_name}`;
   if (notify) {
-    showAuthNotice(`✓ Signed in successfully as ${currentUser.display_name}`);
+    const verb = mode === "join" ? "Joined and signed in" : "Signed in successfully";
+    showAuthNotice(`✓ ${verb} as ${currentUser.display_name}`);
   }
   await refreshProgress();
 }
@@ -436,15 +437,26 @@ async function init() {
     el("authNotice").classList.add("hidden");
   });
 
+  async function handleAuth(mode) {
+    const name = el("usernameInput").value.trim();
+    if (!name) {
+      el("usernameInput").reportValidity();
+      return;
+    }
+    try {
+      await login(name, el("translationSelect").value, mode, true);
+    } catch (err) {
+      showAuthNotice(`${mode === "join" ? "Join" : "Sign in"} failed: ${err.message}`, true);
+    }
+  }
+
   el("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const name = el("usernameInput").value.trim();
-    if (!name) return;
-    try {
-      await login(name, el("translationSelect").value, true);
-    } catch (err) {
-      showAuthNotice(`Sign in failed: ${err.message}`, true);
-    }
+    await handleAuth("signin");
+  });
+
+  el("joinBtn").addEventListener("click", async () => {
+    await handleAuth("join");
   });
 
   el("switchUserBtn").addEventListener("click", () => {
@@ -460,7 +472,7 @@ async function init() {
 
   el("translationSelect").addEventListener("change", async () => {
     if (currentUser) {
-      await login(currentUser.display_name, el("translationSelect").value);
+      await login(currentUser.display_name, el("translationSelect").value, "auto", false);
     } else {
       renderSchedule();
     }

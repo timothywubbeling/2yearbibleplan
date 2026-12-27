@@ -286,6 +286,7 @@ class AppHandler(BaseHTTPRequestHandler):
             if not raw_name or len(raw_name) > 32:
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Username must be 1–32 characters."})
                 return
+            mode = str(body.get("mode", "auto")).lower()
             username = raw_name.lower()
             translation = str(body.get("translation", "NIV")).upper()
             if translation not in TRANSLATIONS:
@@ -294,10 +295,16 @@ class AppHandler(BaseHTTPRequestHandler):
             with get_db() as conn:
                 existing = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
                 if existing:
+                    if mode == "join":
+                        self.send_json(HTTPStatus.CONFLICT, {"error": f'Username "{raw_name}" already exists. Click Sign In instead.'})
+                        return
                     if "translation" in body:
                         conn.execute("UPDATE users SET translation = ? WHERE username = ?", (translation, username))
                     user = dict(conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone())
                 else:
+                    if mode == "signin":
+                        self.send_json(HTTPStatus.NOT_FOUND, {"error": f'User "{raw_name}" not found. Click Join to create your account.'})
+                        return
                     conn.execute(
                         "INSERT INTO users (username, display_name, translation, created_at) VALUES (?, ?, ?, ?)",
                         (username, raw_name, translation, now),
