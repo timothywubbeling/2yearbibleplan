@@ -141,14 +141,26 @@
             <input type="date" id="calStartDate" value="2027-01-01" />
           </label>
           <label>
-            Daily Reminder Time
+            Daily Reminder Time (When alarm rings)
             <input type="time" id="calTime" value="07:00" />
           </label>
           <label>
-            Phone Alarm Lead Time
+            Reading Block Duration
+            <select id="calDuration">
+              <option value="10">10 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="20" selected>20 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">1 hour</option>
+            </select>
+          </label>
+          <label>
+            Alarm Trigger
             <select id="calAlarm">
-              <option value="0">At reminder time</option>
-              <option value="15" selected>15 minutes before</option>
+              <option value="0" selected>At exact reminder time</option>
+              <option value="5">5 minutes before</option>
+              <option value="15">15 minutes before</option>
               <option value="30">30 minutes before</option>
               <option value="60">1 hour before</option>
             </select>

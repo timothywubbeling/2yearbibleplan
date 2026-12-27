@@ -133,7 +133,13 @@ def youversion_url(usfm: str, chapter: int, translation: str = "NIV") -> str:
     return f"https://www.bible.com/bible/{vid}/{usfm}.{chapter}.{abbr}"
 
 
-def generate_ics(start_date_str: str, time_str: str, alarm_minutes: int, translation: str) -> str:
+def generate_ics(
+    start_date_str: str,
+    time_str: str,
+    alarm_minutes: int,
+    translation: str,
+    duration_minutes: int = 20,
+) -> str:
     """Generate a 730-day iCalendar (.ics) feed with daily reminders & alarms."""
     try:
         start_date = dt.date.fromisoformat(start_date_str)
@@ -148,6 +154,7 @@ def generate_ics(start_date_str: str, time_str: str, alarm_minutes: int, transla
         hh, mm = 7, 0
 
     alarm_minutes = max(0, min(alarm_minutes, 1440))
+    duration_minutes = max(5, min(duration_minutes, 180))
 
     lines = [
         "BEGIN:VCALENDAR",
@@ -163,7 +170,7 @@ def generate_ics(start_date_str: str, time_str: str, alarm_minutes: int, transla
     for item in PLAN:
         d = start_date + dt.timedelta(days=item["day"] - 1)
         start_dt = dt.datetime(d.year, d.month, d.day, hh, mm, 0)
-        end_dt = start_dt + dt.timedelta(minutes=20)
+        end_dt = start_dt + dt.timedelta(minutes=duration_minutes)
         url = youversion_url(item["usfm"], item["start_chapter"], translation)
         summary = f"Day {item['day']}: {item['reading']} ({item['testament']})"
         desc = f"Today's reading: {item['reading']} ({item['verses']} verses)\\nOpen in YouVersion: {url}"
@@ -234,11 +241,15 @@ class AppHandler(BaseHTTPRequestHandler):
             start = qs.get("start", ["2027-01-01"])[0]
             time_str = qs.get("time", ["07:00"])[0]
             try:
-                alarm = int(qs.get("alarm", ["15"])[0])
+                alarm = int(qs.get("alarm", ["0"])[0])
             except ValueError:
-                alarm = 15
+                alarm = 0
+            try:
+                duration = int(qs.get("duration", ["20"])[0])
+            except ValueError:
+                duration = 20
             translation = qs.get("translation", ["NIV"])[0]
-            ics_data = generate_ics(start, time_str, alarm, translation).encode("utf-8")
+            ics_data = generate_ics(start, time_str, alarm, translation, duration).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/calendar; charset=utf-8")
             self.send_header("Content-Disposition", 'inline; filename="2year-bible-plan.ics"')

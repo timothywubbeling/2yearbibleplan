@@ -416,9 +416,16 @@ function closeDayModal() {
 function updateCalendarLinks() {
   const start = el("calStartDate").value || "2027-01-01";
   const time = el("calTime").value || "07:00";
-  const alarm = el("calAlarm").value || "15";
+  const duration = el("calDuration").value || "20";
+  const alarm = el("calAlarm").value || "0";
   const tr = el("translationSelect").value || "NIV";
-  const path = `/api/calendar.ics?start=${encodeURIComponent(start)}&time=${encodeURIComponent(time)}&alarm=${encodeURIComponent(alarm)}&translation=${encodeURIComponent(tr)}`;
+
+  localStorage.setItem("bible_plan_cal_start", start);
+  localStorage.setItem("bible_plan_cal_time", time);
+  localStorage.setItem("bible_plan_cal_duration", duration);
+  localStorage.setItem("bible_plan_cal_alarm", alarm);
+
+  const path = `/api/calendar.ics?start=${encodeURIComponent(start)}&time=${encodeURIComponent(time)}&duration=${encodeURIComponent(duration)}&alarm=${encodeURIComponent(alarm)}&translation=${encodeURIComponent(tr)}`;
   const httpUrl = `${window.location.origin}${path}`;
   const webcalUrl = httpUrl.replace(/^https?:\/\//, "webcal://");
 
@@ -606,9 +613,19 @@ async function init() {
     closeDayModal();
   });
 
-  ["calStartDate", "calTime", "calAlarm"].forEach((id) =>
-    el(id).addEventListener("change", updateCalendarLinks)
-  );
+  const savedCalStart = localStorage.getItem("bible_plan_cal_start");
+  const savedCalTime = localStorage.getItem("bible_plan_cal_time");
+  const savedCalDur = localStorage.getItem("bible_plan_cal_duration");
+  const savedCalAlarm = localStorage.getItem("bible_plan_cal_alarm");
+  if (savedCalStart) el("calStartDate").value = savedCalStart;
+  if (savedCalTime) el("calTime").value = savedCalTime;
+  if (savedCalDur) el("calDuration").value = savedCalDur;
+  if (savedCalAlarm !== null) el("calAlarm").value = savedCalAlarm;
+
+  ["calStartDate", "calTime", "calDuration", "calAlarm"].forEach((id) => {
+    el(id).addEventListener("change", updateCalendarLinks);
+    el(id).addEventListener("input", updateCalendarLinks);
+  });
   el("copyCalUrlBtn").addEventListener("click", async () => {
     await navigator.clipboard.writeText(el("calUrlPreview").textContent);
     el("copyCalUrlBtn").textContent = "Copied!";

@@ -19,8 +19,11 @@ export default function handler(req, res) {
   const startStr = String(req.query.start || "2027-01-01");
   const timeStr = String(req.query.time || "07:00");
   const translation = String(req.query.translation || "NIV");
-  let alarm = parseInt(String(req.query.alarm || "15"), 10);
-  if (Number.isNaN(alarm)) alarm = 15;
+  let duration = parseInt(String(req.query.duration || "20"), 10);
+  if (Number.isNaN(duration)) duration = 20;
+  duration = Math.max(5, Math.min(duration, 180));
+  let alarm = parseInt(String(req.query.alarm || "0"), 10);
+  if (Number.isNaN(alarm)) alarm = 0;
   alarm = Math.max(0, Math.min(alarm, 1440));
 
   const parsedStart = new Date(`${startStr}T00:00:00Z`);
@@ -47,7 +50,7 @@ export default function handler(req, res) {
   for (const item of PLAN) {
     const startDt = new Date(baseDate.getTime() + (item.day - 1) * 86400000);
     startDt.setUTCHours(hh, mm, 0, 0);
-    const endDt = new Date(startDt.getTime() + 20 * 60000);
+    const endDt = new Date(startDt.getTime() + duration * 60000);
     const url = youversionUrl(item.usfm, item.start_chapter, translation);
     const summary = `Day ${item.day}: ${item.reading} (${item.testament})`;
     const desc = `Today's reading: ${item.reading} (${item.verses} verses)\\nOpen in YouVersion: ${url}`;
