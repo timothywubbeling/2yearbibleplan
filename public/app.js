@@ -63,6 +63,31 @@ async function login(username, translation) {
   await refreshProgress();
 }
 
+function formatShortDate(isoStr) {
+  if (!isoStr) return "";
+  const [y, m, d] = isoStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatFullDate(isoStr) {
+  if (!isoStr) return "";
+  const [y, m, d] = isoStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 function renderHero() {
   if (!currentUser || PLAN.length === 0) {
     el("heroCard").classList.add("hidden");
@@ -79,14 +104,14 @@ function renderHero() {
   const badge = el("heroBadge");
   badge.className = `badge ${nextDay.testament === "Old" ? "badge-old" : "badge-new"}`;
   badge.textContent = `${nextDay.testament} Testament`;
-  el("heroDayLabel").textContent = `Day ${nextDay.day} of ${PLAN.length}`;
+  el("heroDayLabel").textContent = `Day ${nextDay.day} · ${formatFullDate(nextDay.date)}`;
   el("heroReadingTitle").textContent = nextDay.reading;
   el("heroYouVersionLink").href = youversionUrl(nextDay);
   el("heroOpenModalBtn").onclick = () => openDayModal(nextDay.day);
 }
 
 function renderSchedule() {
-  const tbody = el("scheduleBody");
+  const container = el("weeksContainer");
   const yf = el("yearFilter").value;
   const tf = el("testamentFilter").value;
   const sf = el("statusFilter").value;
@@ -98,9 +123,8 @@ function renderSchedule() {
     groupCounts.set(c.day, (groupCounts.get(c.day) || 0) + 1);
   }
 
-  tbody.innerHTML = "";
-  const frag = document.createDocumentFragment();
-
+  // Group filtered items by week
+  const weeksMap = new Map();
   for (const item of PLAN) {
     const myComp = myMap.get(item.day);
     const isDone = Boolean(myComp);
@@ -110,48 +134,101 @@ function renderSchedule() {
     if (sf === "unread" && isDone) continue;
     if (q && !item.book.toLowerCase().includes(q) && !item.reading.toLowerCase().includes(q)) continue;
 
-    const tr = document.createElement("tr");
-    if (isDone) tr.className = "done-row";
-
-    const tdDay = document.createElement("td");
-    tdDay.textContent = item.day;
-
-    const tdTest = document.createElement("td");
-    const b = document.createElement("span");
-    b.className = `badge ${item.testament === "Old" ? "badge-old" : "badge-new"}`;
-    b.textContent = item.testament;
-    tdTest.appendChild(b);
-
-    const tdRead = document.createElement("td");
-    const a = document.createElement("a");
-    a.href = youversionUrl(item);
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = `${item.reading} ↗`;
-    a.style.fontWeight = "600";
-    a.style.color = "var(--primary)";
-    a.style.textDecoration = "none";
-    tdRead.appendChild(a);
-
-    const tdVerses = document.createElement("td");
-    tdVerses.textContent = item.verses;
-
-    const tdNotes = document.createElement("td");
-    const count = groupCounts.get(item.day) || 0;
-    tdNotes.textContent = count > 0 ? `${count} note${count > 1 ? "s" : ""}` : "—";
-
-    const tdAction = document.createElement("td");
-    const btn = document.createElement("button");
-    btn.className = isDone ? "badge badge-done" : "btn-secondary";
-    btn.style.border = isDone ? "1px solid #86efac" : "";
-    btn.textContent = isDone ? "✓ Completed" : "Write Note & Complete";
-    btn.onclick = () => openDayModal(item.day);
-    tdAction.appendChild(btn);
-
-    tr.append(tdDay, tdTest, tdRead, tdVerses, tdNotes, tdAction);
-    frag.appendChild(tr);
+    const wk = item.week || Math.ceil(item.day / 7);
+    if (!weeksMap.has(wk)) weeksMap.set(wk, []);
+    weeksMap.get(wk).push({ item, isDone });
   }
-  tbody.appendChild(frag);
+
+  container.innerHTML = "";
+  if (weeksMap.size === 0) {
+    container.innerHTML = '<div class="card muted">No readings match your current filter.</div>';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const [wk, entries] of weeksMap.entries()) {
+    const firstDate = formatFullDate(entries[0].item.date);
+    const lastDate = formatShortDate(entries[entries.length - 1].item.date);
+
+    const card = document.createElement("div");
+    card.className = "card week-card";
+
+    const header = document.createElement("div");
+    header.className = "week-header";
+    header.innerHTML = `
+      <span>Week ${wk} · ${firstDate}${entries.length > 1 ? ` – ${lastDate}` : ""}</span>
+      <span class="muted small">${entries.length} day${entries.length > 1 ? "s" : ""}</span>
+    `;
+
+    const scroll = document.createElement("div");
+    scroll.className = "table-scroll";
+
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>Day & Date</th>
+          <th>Testament</th>
+          <th>Reading (Opens YouVersion)</th>
+          <th>Verses</th>
+          <th>Group Notes</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+    `;
+    const tbody = document.createElement("tbody");
+
+    for (const { item, isDone } of entries) {
+      const tr = document.createElement("tr");
+      if (isDone) tr.className = "done-row";
+      else if (item.is_weekend) tr.className = "weekend-row";
+
+      const tdDay = document.createElement("td");
+      tdDay.innerHTML = `<strong>Day ${item.day}</strong> <span class="muted small">${formatShortDate(item.date)}</span>${
+        item.is_weekend ? '<span class="badge badge-weekend">Weekend</span>' : ""
+      }`;
+
+      const tdTest = document.createElement("td");
+      const b = document.createElement("span");
+      b.className = `badge ${item.testament === "Old" ? "badge-old" : "badge-new"}`;
+      b.textContent = item.testament;
+      tdTest.appendChild(b);
+
+      const tdRead = document.createElement("td");
+      const a = document.createElement("a");
+      a.href = youversionUrl(item);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = `${item.reading} ↗`;
+      a.style.fontWeight = "600";
+      a.style.color = "var(--primary)";
+      a.style.textDecoration = "none";
+      tdRead.appendChild(a);
+
+      const tdVerses = document.createElement("td");
+      tdVerses.textContent = item.verses;
+
+      const tdNotes = document.createElement("td");
+      const count = groupCounts.get(item.day) || 0;
+      tdNotes.textContent = count > 0 ? `${count} note${count > 1 ? "s" : ""}` : "—";
+
+      const tdAction = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.className = isDone ? "badge badge-done" : "btn-secondary";
+      btn.textContent = isDone ? "✓ Completed" : "Write Note & Complete";
+      btn.onclick = () => openDayModal(item.day);
+      tdAction.appendChild(btn);
+
+      tr.append(tdDay, tdTest, tdRead, tdVerses, tdNotes, tdAction);
+      tbody.appendChild(tr);
+    }
+
+    table.appendChild(tbody);
+    scroll.appendChild(table);
+    card.append(header, scroll);
+    frag.appendChild(card);
+  }
+  container.appendChild(frag);
 }
 
 function renderGroupProgress() {
@@ -297,7 +374,20 @@ function updateCalendarLinks() {
   el("calUrlPreview").textContent = webcalUrl;
 }
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("bible_plan_theme", theme);
+  el("themeToggleBtn").textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+}
+
 async function init() {
+  const savedTheme = localStorage.getItem("bible_plan_theme") || "light";
+  applyTheme(savedTheme);
+  el("themeToggleBtn").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+
   const data = await api("/api/plan");
   PLAN = data.plan;
 

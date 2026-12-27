@@ -56,10 +56,13 @@ TRANSLATIONS = {
 def load_plan() -> list[dict]:
     """Load the 730-day plan from CSV and attach YouVersion metadata."""
     rows = []
+    start_date = dt.date(2027, 1, 1)
     with PLAN_CSV.open("r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             book = row["book"]
             reading = row["reading"]
+            day_num = int(row["day"])
+            d = start_date + dt.timedelta(days=day_num - 1)
             # Extract starting chapter number
             rest = reading[len(book):].strip()
             if not rest:
@@ -67,7 +70,7 @@ def load_plan() -> list[dict]:
             else:
                 start_ch = int(rest.split("–")[0])
             rows.append({
-                "day": int(row["day"]),
+                "day": day_num,
                 "year": int(row["year"]),
                 "testament": row["testament"],
                 "book": book,
@@ -75,6 +78,10 @@ def load_plan() -> list[dict]:
                 "start_chapter": start_ch,
                 "reading": reading,
                 "verses": int(row["verses"]),
+                "date": d.isoformat(),
+                "weekday": d.strftime("%a"),
+                "is_weekend": d.weekday() >= 5,
+                "week": ((day_num - 1 + start_date.weekday()) // 7) + 1,
             })
     return rows
 
