@@ -17,6 +17,10 @@ export default async function handler(req, res) {
   let translation = String(req.body?.translation || "NIV").toUpperCase();
   if (!Object.prototype.hasOwnProperty.call(TRANSLATIONS, translation)) translation = "NIV";
 
+  const hasTheme = req.body && Object.prototype.hasOwnProperty.call(req.body, "theme");
+  let theme = String(req.body?.theme || "light").toLowerCase();
+  if (theme !== "dark" && theme !== "light") theme = "light";
+
   try {
     const supabase = getSupabase();
     const { data: existing, error: fetchErr } = await supabase
@@ -33,10 +37,13 @@ export default async function handler(req, res) {
           error: `Username "${rawName}" already exists. Click Sign In instead.`,
         });
       }
-      if (hasTranslation && existing.translation !== translation) {
+      const updates = {};
+      if (hasTranslation && existing.translation !== translation) updates.translation = translation;
+      if (hasTheme && existing.theme !== theme) updates.theme = theme;
+      if (Object.keys(updates).length > 0) {
         const { data: updated, error: updErr } = await supabase
           .from("users")
-          .update({ translation })
+          .update(updates)
           .eq("username", username)
           .select("*")
           .single();
@@ -54,7 +61,7 @@ export default async function handler(req, res) {
 
     const { data: created, error: insErr } = await supabase
       .from("users")
-      .insert({ username, display_name: rawName, translation })
+      .insert({ username, display_name: rawName, translation, theme })
       .select("*")
       .single();
 

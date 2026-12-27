@@ -106,9 +106,13 @@ def init_db() -> None:
                 username TEXT PRIMARY KEY,
                 display_name TEXT NOT NULL,
                 translation TEXT NOT NULL DEFAULT 'NIV',
+                theme TEXT NOT NULL DEFAULT 'light',
                 created_at TEXT NOT NULL
             )
         """)
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "theme" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'light'")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS completions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -291,6 +295,9 @@ class AppHandler(BaseHTTPRequestHandler):
             translation = str(body.get("translation", "NIV")).upper()
             if translation not in TRANSLATIONS:
                 translation = "NIV"
+            theme = str(body.get("theme", "light")).lower()
+            if theme not in ("dark", "light"):
+                theme = "light"
             now = dt.datetime.now(dt.timezone.utc).isoformat()
             with get_db() as conn:
                 existing = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
@@ -300,14 +307,16 @@ class AppHandler(BaseHTTPRequestHandler):
                         return
                     if "translation" in body:
                         conn.execute("UPDATE users SET translation = ? WHERE username = ?", (translation, username))
+                    if "theme" in body:
+                        conn.execute("UPDATE users SET theme = ? WHERE username = ?", (theme, username))
                     user = dict(conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone())
                 else:
                     if mode == "signin":
                         self.send_json(HTTPStatus.NOT_FOUND, {"error": f'User "{raw_name}" not found. Click Join to create your account.'})
                         return
                     conn.execute(
-                        "INSERT INTO users (username, display_name, translation, created_at) VALUES (?, ?, ?, ?)",
-                        (username, raw_name, translation, now),
+                        "INSERT INTO users (username, display_name, translation, theme, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (username, raw_name, translation, theme, now),
                     )
                     user = dict(conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone())
             self.send_json(HTTPStatus.OK, {"user": user})

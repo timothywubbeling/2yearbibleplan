@@ -4,8 +4,11 @@ create table if not exists public.users (
   username text primary key,
   display_name text not null,
   translation text not null default 'NIV',
+  theme text not null default 'light',
   created_at timestamptz not null default now()
 );
+
+alter table public.users add column if not exists theme text not null default 'light';
 
 create table if not exists public.completions (
   id bigint generated always as identity primary key,

@@ -61,14 +61,24 @@ function showAuthNotice(message, isError = false) {
   box.classList.remove("hidden");
 }
 
-async function login(username, translation, mode = "auto", notify = false) {
+async function login(username, prefs = {}, mode = "auto", notify = false) {
+  const payload = { username, mode };
+  if (prefs.translation) payload.translation = prefs.translation;
+  if (prefs.theme) payload.theme = prefs.theme;
+
   const data = await api("/api/login", {
     method: "POST",
-    body: JSON.stringify({ username, translation, mode }),
+    body: JSON.stringify(payload),
   });
   currentUser = data.user;
   localStorage.setItem("bible_plan_username", currentUser.username);
-  el("translationSelect").value = currentUser.translation || "NIV";
+  if (currentUser.translation) {
+    localStorage.setItem("bible_plan_translation", currentUser.translation);
+    el("translationSelect").value = currentUser.translation;
+  }
+  if (currentUser.theme) {
+    applyTheme(currentUser.theme);
+  }
   el("loginForm").classList.add("hidden");
   el("userChip").classList.remove("hidden");
   el("activeUserLabel").textContent = `Signed in as ${currentUser.display_name}`;
@@ -76,6 +86,7 @@ async function login(username, translation, mode = "auto", notify = false) {
     const verb = mode === "join" ? "Joined and signed in" : "Signed in successfully";
     showAuthNotice(`✓ ${verb} as ${currentUser.display_name}`);
   }
+  updateCalendarLinks();
   await refreshProgress();
 }
 
@@ -425,9 +436,17 @@ function applyTheme(theme) {
 async function init() {
   const savedTheme = localStorage.getItem("bible_plan_theme") || "light";
   applyTheme(savedTheme);
-  el("themeToggleBtn").addEventListener("click", () => {
+  const savedTr = localStorage.getItem("bible_plan_translation");
+  if (savedTr && [...el("translationSelect").options].some((o) => o.value === savedTr)) {
+    el("translationSelect").value = savedTr;
+  }
+
+  el("themeToggleBtn").addEventListener("click", async () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     applyTheme(next);
+    if (currentUser) {
+      await login(currentUser.display_name, { theme: next }, "auto", false);
+    }
   });
 
   const data = await api("/api/plan");
@@ -444,7 +463,10 @@ async function init() {
       return;
     }
     try {
-      await login(name, el("translationSelect").value, mode, true);
+      const prefs = mode === "join"
+        ? { translation: el("translationSelect").value, theme: document.documentElement.getAttribute("data-theme") || "light" }
+        : {};
+      await login(name, prefs, mode, true);
     } catch (err) {
       showAuthNotice(`${mode === "join" ? "Join" : "Sign in"} failed: ${err.message}`, true);
     }
@@ -471,8 +493,10 @@ async function init() {
   });
 
   el("translationSelect").addEventListener("change", async () => {
+    const tr = el("translationSelect").value;
+    localStorage.setItem("bible_plan_translation", tr);
     if (currentUser) {
-      await login(currentUser.display_name, el("translationSelect").value, "auto", false);
+      await login(currentUser.display_name, { translation: tr }, "auto", false);
     } else {
       renderSchedule();
     }
@@ -595,7 +619,11 @@ async function init() {
 
   const savedUser = localStorage.getItem("bible_plan_username");
   if (savedUser) {
-    await login(savedUser);
+    try {
+      await login(savedUser, {}, "auto", false);
+    } catch {
+      await refreshProgress();
+    }
   } else {
     await refreshProgress();
   }
