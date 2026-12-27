@@ -14,11 +14,6 @@ export function getSupabase() {
     throw new Error("SUPABASE_URL is not a valid URL. Expected https://<project-ref>.supabase.co");
   }
 
-  if (parsed.pathname && parsed.pathname !== "/") {
-    throw new Error(
-      `SUPABASE_URL must be your Project API URL (https://<project-ref>.supabase.co) without any path, not "${rawUrl}".`
-    );
-  }
-
+  // Always use the origin (e.g. strips /rest/v1 if pasted from Data API)
   return createClient(parsed.origin, key, { auth: { persistSession: false } });
 }
