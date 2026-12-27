@@ -54,7 +54,14 @@ async function refreshProgress() {
   renderGroupProgress();
 }
 
-async function login(username, translation) {
+function showAuthNotice(message, isError = false) {
+  const box = el("authNotice");
+  el("authNoticeText").textContent = message;
+  box.classList.toggle("is-error", isError);
+  box.classList.remove("hidden");
+}
+
+async function login(username, translation, notify = false) {
   const data = await api("/api/login", {
     method: "POST",
     body: JSON.stringify({ username, translation }),
@@ -64,7 +71,10 @@ async function login(username, translation) {
   el("translationSelect").value = currentUser.translation || "NIV";
   el("loginForm").classList.add("hidden");
   el("userChip").classList.remove("hidden");
-  el("activeUserLabel").textContent = currentUser.display_name;
+  el("activeUserLabel").textContent = `Signed in as ${currentUser.display_name}`;
+  if (notify) {
+    showAuthNotice(`✓ Signed in successfully as ${currentUser.display_name}`);
+  }
   await refreshProgress();
 }
 
@@ -422,11 +432,19 @@ async function init() {
   const data = await api("/api/plan");
   PLAN = data.plan;
 
+  el("authNoticeDismiss").addEventListener("click", () => {
+    el("authNotice").classList.add("hidden");
+  });
+
   el("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = el("usernameInput").value.trim();
     if (!name) return;
-    await login(name, el("translationSelect").value);
+    try {
+      await login(name, el("translationSelect").value, true);
+    } catch (err) {
+      showAuthNotice(`Sign in failed: ${err.message}`, true);
+    }
   });
 
   el("switchUserBtn").addEventListener("click", () => {

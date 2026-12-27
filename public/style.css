@@ -129,6 +129,24 @@ button, .btn-primary, .btn-secondary {
   border-radius: 12px;
   padding: 18px 20px;
 }
+.auth-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--done-bg);
+  color: var(--done-fg);
+  border: 1px solid var(--done-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.auth-notice.is-error {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
+}
 .hero-card { margin-bottom: 18px; border-left: 4px solid var(--primary); }
 .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
 .hero-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
