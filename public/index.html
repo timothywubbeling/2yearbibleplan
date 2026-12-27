@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Year Bible Reading Plan — Group Tracker</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>2-Year Bible Reading Plan</h1>
+        <p class="subtitle">Whole chapters · Old → New → Old · Shared Group Reflections</p>
+      </div>
+      <div class="user-bar">
+        <select id="translationSelect" title="YouVersion Bible Translation">
+          <option value="NIV">NIV</option>
+          <option value="ESV">ESV</option>
+          <option value="NLT">NLT</option>
+          <option value="KJV">KJV</option>
+          <option value="CSB">CSB</option>
+        </select>
+        <div id="userChip" class="user-chip hidden">
+          <span id="activeUserLabel"></span>
+          <button id="switchUserBtn" class="btn-ghost">Switch</button>
+        </div>
+        <form id="loginForm" class="login-form">
+          <input type="text" id="usernameInput" placeholder="Enter your username..." maxlength="32" required />
+          <button type="submit" class="btn-primary">Join / Sign In</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Next Reading Hero Card -->
+    <section id="heroCard" class="card hero-card hidden">
+      <div class="hero-top">
+        <div>
+          <span id="heroBadge" class="badge"></span>
+          <span id="heroDayLabel" class="muted"></span>
+        </div>
+        <div id="heroProgressText" class="muted"></div>
+      </div>
+      <div class="hero-main">
+        <div>
+          <a id="heroYouVersionLink" href="#" target="_blank" rel="noopener" class="reading-link">
+            <span id="heroReadingTitle"></span> ↗
+          </a>
+          <p class="muted small">Click the reading above to open in YouVersion Bible</p>
+        </div>
+        <button id="heroOpenModalBtn" class="btn-primary">Write Note & Complete Day</button>
+      </div>
+      <div class="progress-wrap"><div id="heroProgressBar" class="progress-bar"></div></div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="scheduleTab">Reading Schedule</button>
+      <button class="tab-btn" data-tab="groupTab">Group Progress & Notes</button>
+      <button class="tab-btn" data-tab="remindersTab">Phone Reminders (.ics)</button>
+    </nav>
+
+    <!-- Tab 1: Schedule -->
+    <section id="scheduleTab" class="tab-panel active">
+      <div class="card controls-card">
+        <select id="yearFilter">
+          <option value="all">All Years (1–2)</option>
+          <option value="1">Year 1 (Days 1–365)</option>
+          <option value="2">Year 2 (Days 366–730)</option>
+        </select>
+        <select id="testamentFilter">
+          <option value="all">Both Testaments</option>
+          <option value="Old">Old Testament</option>
+          <option value="New">New Testament</option>
+        </select>
+        <select id="statusFilter">
+          <option value="all">All Days</option>
+          <option value="unread">Unread Only</option>
+          <option value="done">Completed Only</option>
+        </select>
+        <input type="text" id="searchBox" placeholder="Search book (e.g. Psalms, John)..." />
+      </div>
+
+      <div class="card table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Testament</th>
+              <th>Reading (Opens YouVersion)</th>
+              <th>Verses</th>
+              <th>Group Notes</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Group Progress & Community Notes -->
+    <section id="groupTab" class="tab-panel">
+      <div class="card">
+        <h2>Group Members Progress</h2>
+        <div id="membersGrid" class="members-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top: 16px;">
+        <div class="feed-header">
+          <h2>Everyone's Scripture Notes & Photos</h2>
+          <select id="feedUserFilter">
+            <option value="all">All Members</option>
+          </select>
+        </div>
+        <div id="notesFeed" class="notes-feed"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Phone Reminders -->
+    <section id="remindersTab" class="tab-panel">
+      <div class="card">
+        <h2>Subscribe on Your Phone for Daily Reminders & Alarms</h2>
+        <p class="muted">
+          Add this 730-day reading plan to Apple Calendar, Google Calendar, or Outlook. Each day includes the chapters to read, a direct YouVersion link, and a built-in notification alarm.
+        </p>
+
+        <div class="reminder-form">
+          <label>
+            Plan Start Date
+            <input type="date" id="calStartDate" value="2027-01-01" />
+          </label>
+          <label>
+            Daily Reminder Time
+            <input type="time" id="calTime" value="07:00" />
+          </label>
+          <label>
+            Phone Alarm Lead Time
+            <select id="calAlarm">
+              <option value="0">At reminder time</option>
+              <option value="15" selected>15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60">1 hour before</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="reminder-actions">
+          <a id="webcalLink" href="#" class="btn-primary">Subscribe in Calendar App</a>
+          <button id="copyCalUrlBtn" class="btn-secondary">Copy Subscription URL</button>
+          <a id="downloadIcsLink" href="#" download="2year-bible-plan.ics" class="btn-secondary">Download .ics File</a>
+        </div>
+        <p id="calUrlPreview" class="code-box"></p>
+
+        <div class="instructions">
+          <h3>How to add to your phone:</h3>
+          <ul>
+            <li><strong>iPhone / iPad:</strong> Tap <em>Subscribe in Calendar App</em> above (or Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar, and paste the URL).</li>
+            <li><strong>Google Calendar (Android / Web):</strong> On desktop Google Calendar, click <strong>+</strong> next to <em>Other calendars</em> → <em>From URL</em> → paste the URL (or import the downloaded <code>.ics</code> file).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Day Detail & Mandatory Note Modal -->
+  <div id="dayModal" class="modal hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content card">
+      <div class="modal-header">
+        <div>
+          <span id="modalBadge" class="badge"></span>
+          <span id="modalDayNum" class="muted"></span>
+          <h2 id="modalTitle" style="margin: 6px 0 0;"></h2>
+        </div>
+        <button id="closeModalBtn" class="btn-ghost" style="font-size: 1.2rem;">✕</button>
+      </div>
+
+      <div style="margin: 12px 0;">
+        <a id="modalYouVersionLink" href="#" target="_blank" rel="noopener" class="btn-secondary" style="display:inline-block;">
+          Open Reading in YouVersion Bible ↗
+        </a>
+      </div>
+
+      <form id="noteForm" class="note-form">
+        <label for="noteInput"><strong>Your Reflection Note (Required to complete day)</strong></label>
+        <textarea id="noteInput" rows="4" placeholder="What did you take away from today's scripture?"></textarea>
+
+        <div class="photo-upload-row">
+          <label class="file-label">
+            📷 Attach Photo Note (optional)
+            <input type="file" id="photoInput" accept="image/*" />
+          </label>
+          <button type="button" id="clearPhotoBtn" class="btn-ghost hidden">Remove Photo</button>
+        </div>
+        <div id="photoPreviewWrap" class="hidden">
+          <img id="photoPreview" class="note-photo" alt="Photo note preview" />
+        </div>
+
+        <p id="noteError" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary">Save Note & Complete Day</button>
+          <button type="button" id="uncompleteBtn" class="btn-danger hidden">Uncheck Day</button>
+        </div>
+      </form>
+
+      <hr class="divider" />
+      <h3>Group Notes for Day <span id="modalGroupDay"></span></h3>
+      <div id="modalGroupNotes" class="notes-feed"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
