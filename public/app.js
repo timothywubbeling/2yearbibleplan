@@ -202,7 +202,7 @@ function renderSchedule() {
       else if (item.is_weekend) tr.className = "weekend-row";
 
       const tdDay = document.createElement("td");
-      tdDay.innerHTML = `<strong>Day ${item.day}</strong> <span class="muted small">${formatShortDate(item.date)}</span>${
+      tdDay.innerHTML = `<strong>${formatShortDate(item.date)}</strong> <span class="muted small">Day ${item.day}</span>${
         item.is_weekend ? '<span class="badge badge-weekend">Weekend</span>' : ""
       }`;
 
