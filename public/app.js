@@ -324,7 +324,7 @@ function renderGroupProgress() {
         <span><strong>${c.display_name}</strong> · Day ${c.day} (${dayObj ? dayObj.reading : ""})</span>
         <span>${new Date(c.completed_at).toLocaleString()}</span>
       </div>
-      <div>${escapeHtml(c.note)}</div>
+      ${c.note ? `<div>${escapeHtml(c.note)}</div>` : ""}
       ${c.photo_path ? `<img src="${c.photo_path}" class="note-photo" alt="Uploaded scripture note" />` : ""}
     `;
     feed.appendChild(div);
@@ -387,7 +387,7 @@ function openDayModal(dayNum) {
           <strong>${c.display_name}</strong>
           <span>${new Date(c.completed_at).toLocaleString()}</span>
         </div>
-        <div>${escapeHtml(c.note)}</div>
+        ${c.note ? `<div>${escapeHtml(c.note)}</div>` : ""}
         ${c.photo_path ? `<img src="${c.photo_path}" class="note-photo" alt="Uploaded scripture note" />` : ""}
       `;
       groupFeed.appendChild(div);
@@ -545,8 +545,10 @@ async function init() {
       return;
     }
     const note = el("noteInput").value.trim();
-    if (!note) {
-      errEl.textContent = "Please write a note on what you took out of the scripture before completing the day.";
+    const myComp = getUserCompletionsMap(currentUser.username).get(activeModalDay);
+    const hasExistingPhoto = !removePhotoFlag && Boolean(myComp && myComp.photo_path);
+    if (!note && !pendingPhotoBase64 && !hasExistingPhoto) {
+      errEl.textContent = "Please write a note or attach a photo note before completing the day.";
       errEl.classList.remove("hidden");
       return;
     }

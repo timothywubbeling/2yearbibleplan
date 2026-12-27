@@ -34,9 +34,6 @@ export default async function handler(req, res) {
   if (!Number.isInteger(day) || day < 1 || day > PLAN.length) {
     return res.status(400).json({ error: "Invalid day number." });
   }
-  if (!note) {
-    return res.status(400).json({ error: "A reflection note is required before completing a day." });
-  }
 
   try {
     let photoPath = null;
@@ -79,6 +76,12 @@ export default async function handler(req, res) {
         .eq("day", day)
         .maybeSingle();
       if (existing) photoPath = existing.photo_path;
+    }
+
+    if (!note && !photoPath) {
+      return res.status(400).json({
+        error: "Please write a reflection note or attach a photo note before completing a day.",
+      });
     }
 
     const { error: upsertErr } = await supabase.from("completions").upsert(

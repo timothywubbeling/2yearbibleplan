@@ -323,9 +323,6 @@ class AppHandler(BaseHTTPRequestHandler):
             if not isinstance(day, int) or not (1 <= day <= len(PLAN)):
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid day number."})
                 return
-            if not note:
-                self.send_json(HTTPStatus.BAD_REQUEST, {"error": "A reflection note is required before completing a day."})
-                return
 
             photo_path = None
             photo_b64 = body.get("photo_base64")
@@ -363,6 +360,12 @@ class AppHandler(BaseHTTPRequestHandler):
                 ).fetchone()
                 if existing and photo_path is None and not body.get("remove_photo"):
                     photo_path = existing["photo_path"]
+                if not note and not photo_path:
+                    self.send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "Please write a reflection note or attach a photo note before completing a day."},
+                    )
+                    return
                 conn.execute(
                     """
                     INSERT INTO completions (username, day, note, photo_path, completed_at)
