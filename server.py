@@ -49,6 +49,7 @@ TRANSLATIONS = {
     "ESV": (59, "ESV"),
     "NLT": (116, "NLT"),
     "KJV": (1, "KJV"),
+    "NKJV": (114, "NKJV"),
     "CSB": (1713, "CSB"),
     "PHYSICAL": None,
 }
