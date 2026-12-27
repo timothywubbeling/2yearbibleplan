@@ -277,3 +277,88 @@ tr.done-row { background: var(--done-row); }
 .error-text { color: var(--danger); font-size: 0.88rem; font-weight: 600; margin: 0; }
 .modal-actions { display: flex; gap: 10px; }
 .divider { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+
+/* Mobile Phone Optimization */
+@media (max-width: 640px) {
+  .container { padding: 0 12px; }
+  .topbar { padding: 12px 0; margin-bottom: 14px; }
+  .topbar-inner { flex-direction: column; align-items: stretch; gap: 10px; }
+  h1 { font-size: 1.25rem; }
+
+  /* Prevent iOS Safari zoom on focus & enlarge touch targets */
+  input, select, textarea { font-size: 16px; min-height: 44px; }
+  button, .btn-primary, .btn-secondary { min-height: 44px; }
+
+  .user-bar { width: 100%; }
+  #themeToggleBtn { flex: 0 0 auto; }
+  #translationSelect { flex: 1 1 auto; }
+  .user-chip { width: 100%; justify-content: space-between; min-height: 44px; }
+  .login-form { width: 100%; flex-wrap: wrap; }
+  .login-form input { width: 100%; flex: 1 1 100%; }
+  .login-form button { flex: 1 1 0; }
+
+  .card { padding: 14px; border-radius: 10px; }
+  .hero-main { flex-direction: column; align-items: stretch; }
+  .hero-main .btn-primary { width: 100%; text-align: center; }
+  .reading-link { font-size: 1.2rem; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tab-btn { padding: 10px 6px; font-size: 0.8rem; text-align: center; min-height: 44px; }
+
+  .controls-card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .controls-card input { grid-column: 1 / -1; }
+
+  /* Convert 6-column schedule table into stacked mobile cards (zero horizontal scroll) */
+  .table-scroll { overflow-x: visible; }
+  .week-card thead { display: none; }
+  .week-card table, .week-card tbody { display: block; width: 100%; }
+  .week-card tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .week-card tr:last-child { border-bottom: 0; }
+  .week-card td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .week-card td:nth-child(1) { flex: 1 1 100%; font-size: 0.95rem; }
+  .week-card td:nth-child(2) { order: 2; }
+  .week-card td:nth-child(3) {
+    order: 1;
+    flex: 1 1 100%;
+    font-size: 1.08rem;
+    margin: 2px 0;
+  }
+  .week-card td:nth-child(4) {
+    order: 3;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .week-card td:nth-child(4)::after { content: " verses"; }
+  .week-card td:nth-child(5) {
+    order: 4;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .week-card td:nth-child(6) {
+    order: 5;
+    flex: 1 1 100%;
+    margin-top: 6px;
+  }
+  .week-card td:nth-child(6) button { width: 100%; }
+
+  .reminder-form label { width: 100%; }
+  .reminder-actions { flex-direction: column; }
+  .reminder-actions a, .reminder-actions button { width: 100%; text-align: center; }
+
+  .modal { padding: 8px; align-items: flex-end; }
+  .modal-content { max-height: 92vh; border-radius: 14px 14px 10px 10px; }
+  .modal-actions { flex-direction: column; }
+  .modal-actions button { width: 100%; }
+}
