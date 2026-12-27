@@ -26,3 +26,9 @@ on conflict (id) do nothing;
 create policy "Public read access for note-photos"
 on storage.objects for select
 using (bucket_id = 'note-photos');
+
+-- Grant table and sequence permissions
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on table public.users to anon, authenticated, service_role;
+grant all privileges on table public.completions to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
